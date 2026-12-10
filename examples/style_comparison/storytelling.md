@@ -1,4 +1,4 @@
-# Engram 深度解析
+# 大模型终于有了"海马体"：DeepSeek 让 AI 像查字典一样记知识
 
 **论文标题**：Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models
 **论文链接**：[GitHub](https://github.com/deepseek-ai/Engram)
