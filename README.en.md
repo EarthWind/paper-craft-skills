@@ -202,7 +202,12 @@ Reads the paper, then recommends:
 | **concise** | A cheat sheet — Mermaid diagram + key data table | Quick understanding |
 | **editorial** | A research brief — parchment-and-ink-blue print layout, conclusion first, key numbers, captions that state a judgment | Lab handouts, white papers, print / PDF, formal sharing |
 
-The **editorial** layout follows [tw93/Kami](https://github.com/tw93/Kami) (MIT): warm parchment page, a single ink-blue accent, serif type, no shadows or gradients. Sample page: [examples/editorial/attention-is-all-you-need.html](examples/editorial/attention-is-all-you-need.html). Pair it with paper-comic's `editorial` style so the illustrations share the same paper and ink.
+The **editorial** layout follows [tw93/Kami](https://github.com/tw93/Kami) (MIT): warm parchment page, a single ink-blue accent, serif type, no shadows or gradients. Pair it with paper-comic's `editorial` style so the illustrations share the same paper and ink.
+
+<p align="center">
+  <img src="images/styles_editorial.png" width="860" alt="editorial style sample: Attention Is All You Need"/>
+  <br/><sub>editorial sample: <i>Attention Is All You Need</i> (header and key numbers · method and figures · experimental evidence). Full page: <a href="examples/editorial/attention-is-all-you-need.html">examples/editorial/attention-is-all-you-need.html</a></sub>
+</p>
 
 ### Features
 

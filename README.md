@@ -201,7 +201,12 @@ npx skills add EarthWind/paper-craft-skills
 | **concise** | 速查表 — Mermaid 流程图 + 关键数据表 | 快速了解、预读梳理 |
 | **editorial** | 研究简报 — 暖纸墨蓝的纸刊排版、结论先行、关键数字、判断式图注 | 组会讲义、白皮书、打印 / PDF、正式对外分享 |
 
-**editorial（纸刊型）** 的排版参考 [tw93/Kami](https://github.com/tw93/Kami)（MIT）：暖羊皮纸底、墨蓝单一强调色、衬线字体、无阴影无渐变。示例页：[examples/editorial/attention-is-all-you-need.html](examples/editorial/attention-is-all-you-need.html)。配图可用 paper-comic 的 `editorial` 风格生成，和页面同一套纸张与墨色。
+**editorial（纸刊型）** 的排版参考 [tw93/Kami](https://github.com/tw93/Kami)（MIT）：暖羊皮纸底、墨蓝单一强调色、衬线字体、无阴影无渐变。配图可用 paper-comic 的 `editorial` 风格生成，和页面同一套纸张与墨色。
+
+<p align="center">
+  <img src="images/styles_editorial.png" width="860" alt="editorial 风格示例：Attention Is All You Need 解读"/>
+  <br/><sub>editorial 示例：<i>Attention Is All You Need</i> 解读（页头与关键数字 · 方法与配图 · 实验证据）。完整页面见 <a href="examples/editorial/attention-is-all-you-need.html">examples/editorial/attention-is-all-you-need.html</a></sub>
+</p>
 
 ### 功能展示
 
