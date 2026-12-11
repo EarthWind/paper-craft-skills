@@ -18,6 +18,8 @@ examples/
 │   ├── academic.md           # 学术型：专业、严谨、结构化（默认推荐）
 │   ├── concise.md            # 精炼型：表格、列表、信息密集
 │   └── images/               # 论文图片
+├── editorial/                # 纸刊型（参考 tw93/Kami）示例页
+│   └── attention-is-all-you-need.html
 ├── with_formulas/            # 公式讲解功能示例
 │   └── academic_formulas.md  # 学术风格 + 公式详解
 └── with_code/                # GitHub 代码分析功能示例
@@ -39,6 +41,8 @@ examples/
 | [concise](style_comparison/concise.md) | 表格列表，信息密集 | 快速了解、技术调研 | ~2000 |
 
 **推荐**：如果不确定选哪个，选 **academic**（学术型）最稳妥。
+
+第四种风格 **editorial（纸刊型）** 直接以 HTML 示例给出：[editorial/attention-is-all-you-need.html](editorial/attention-is-all-you-need.html)，用浏览器打开查看。暖羊皮纸底、墨蓝单一强调色、结论先行，适合研究简报、组会讲义和打印。
 
 ### 2. 公式讲解功能
 
@@ -70,6 +74,8 @@ examples/
     ├─ 给专业人士看 ──────────▶ academic（学术型）⭐ 默认
     │
     ├─ 快速了解论文 ──────────▶ concise（精炼型）
+    │
+    ├─ 研究简报 / 打印 / 正式分享 ▶ editorial（纸刊型）
     │
     ├─ 需要讲解数学公式 ──────▶ + with_formulas
     │

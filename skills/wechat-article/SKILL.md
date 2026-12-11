@@ -1,7 +1,7 @@
 ---
 name: wechat-article
 description: |
-  把文章 HTML（如 paper-analyzer 生成的 storytelling/academic/concise 页面）转换成可一键复制、直接粘贴进微信公众号编辑器的图文，
+  把文章 HTML（如 paper-analyzer 生成的 storytelling/academic/concise/editorial 页面）转换成可一键复制、直接粘贴进微信公众号编辑器的图文，
   并生成配套的极简封面图（2.35:1 头条封面 + 1:1 转发缩略图）。当用户提到"公众号文章""微信公众号""转成公众号""公众号排版""公众号封面"时使用。
 ---
 
@@ -34,7 +34,7 @@ description: |
 
 ### Step 1：确认输入
 
-- 找到要转换的 HTML（通常是论文目录里的 `storytelling.html`，也可以是 academic/concise）。
+- 找到要转换的 HTML（通常是论文目录里的 `storytelling.html`，也可以是 academic/concise/editorial）。
 - 用户没说要不要封面时，问一句；只说"转公众号"时默认两样都做。
 - 问一下**公众号名称**（用于文首关注提示）；用户之前给过就直接沿用。不想问或用户不说时，用通用文案"关注我们"。
 
@@ -54,7 +54,7 @@ python3 scripts/to_wechat.py <article.html> <out_dir>/wechat.html \
 - `--follow "<文案>"`：完全自定义关注提示（纯文本）；`--no-follow`：不加关注提示。三者互斥。
 
 - `--note`：文中配图是重新绘制的示意图时加上，写进文首信息卡。
-- `--accent '#1f4e9e'`：主题色，封面用同一个颜色。
+- `--accent '#1f4e9e'`：主题色，封面用同一个颜色。editorial（纸刊型）页面用 `--accent '#1B365D'`（墨蓝），与原页面一致；页头眉标会去掉，章节编号、关键数字、`.hl` 强调、读法卡片都保留为行内样式。
 - `--title`：覆盖 `<h1>` 标题（公众号标题上限 64 字）。
 - 依赖：Python 3 + Pillow（没有 Pillow 时图片原样内嵌，体积更大）。
 

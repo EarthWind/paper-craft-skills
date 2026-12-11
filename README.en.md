@@ -73,6 +73,7 @@ Reads your paper → proposes what to draw → you confirm → generates.
 |-------|------|
 | **paper-figure** | Publication-grade diagrams |
 | **sketchnote** | Bright, warm hand-drawn study notes |
+| **editorial** | Parchment-and-ink-blue report figures, matching editorial articles |
 
 </td>
 <td width="50%" align="center" valign="top">
@@ -165,7 +166,7 @@ Reads the paper, then recommends:
   6. Key results
 
   Or generate only 1 overview figure, or expand to 8 detailed mechanism figures.
-  Language? [Chinese / English]  Style? [sketchnote / paper-figure]  Scope and count?
+  Language? [Chinese / English]  Style? [sketchnote / paper-figure / editorial]  Scope and count?
 ```
 
 ### Example outputs
@@ -188,7 +189,7 @@ Reads the paper, then recommends:
 
 **Not a paper translator — a re-interpreter.** It reads the full paper, searches GitHub for open-source implementations, cross-references code with the paper, and writes in your chosen style.
 
-### Three writing styles
+### Four writing styles
 
 <p align="center">
   <img src="images/styles_comparison.png" width="700"/>
@@ -199,6 +200,9 @@ Reads the paper, then recommends:
 | **storytelling** | A viral blog post — hooks, analogies, golden takeaway | WeChat, Twitter, blogs |
 | **academic** | A peer-reviewed deep dive — KaTeX formulas, comparison tables | Lab meetings, lit reviews |
 | **concise** | A cheat sheet — Mermaid diagram + key data table | Quick understanding |
+| **editorial** | A research brief — parchment-and-ink-blue print layout, conclusion first, key numbers, captions that state a judgment | Lab handouts, white papers, print / PDF, formal sharing |
+
+The **editorial** layout follows [tw93/Kami](https://github.com/tw93/Kami) (MIT): warm parchment page, a single ink-blue accent, serif type, no shadows or gradients. Sample page: [examples/editorial/attention-is-all-you-need.html](examples/editorial/attention-is-all-you-need.html). Pair it with paper-comic's `editorial` style so the illustrations share the same paper and ink.
 
 ### Features
 

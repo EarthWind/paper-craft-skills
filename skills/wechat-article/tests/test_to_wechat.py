@@ -168,3 +168,26 @@ def test_follow_prompt_default_custom_and_off(article, tmp_path):
     assert report["follow"] == "关注我，一起读论文 <3"
     report = run(article, out, "--no-follow")
     assert report["follow"] == "" and "点击上方" not in article_part(out)
+
+
+EDITORIAL_TEMPLATE = ROOT.parent / "paper-analyzer" / "templates" / "editorial.html"
+
+
+def test_editorial_template_converts_cleanly(tmp_path):
+    src = tmp_path / "editorial.html"
+    src.write_text(EDITORIAL_TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
+    out = tmp_path / "wechat.html"
+    report = run(src, out, "--accent", "#1B365D", "--no-follow")
+    body = article_part(out)
+
+    assert not [w for w in report["warnings"] if "unhandled" in w or "unexpected" in w], report["warnings"]
+    for bad in ("class=", "<a ", "<style", "$$", "<header"):
+        assert bad not in body, bad
+    # the eyebrow is dropped (the title field carries the <h1>), the rest keeps its role
+    assert "论文解读 · " not in body
+    assert "01 · 问题" in body and "letter-spacing:1.5px" in body
+    assert 'color:#1B365D;font-weight:bold;">墨蓝强调</span>' in body
+    assert "display:block;font-size:26px" in body  # metric value
+    assert "读法" in body  # takeaway label kept inside a summary-style card
+    # digest still comes from the summary box
+    assert report["digest"].startswith("{{3–5 句")

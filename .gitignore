@@ -45,3 +45,5 @@ tmp/
 
 # Generated files
 *.html
+!skills/*/templates/*.html
+!examples/editorial/*.html
