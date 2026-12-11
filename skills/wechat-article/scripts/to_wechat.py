@@ -210,6 +210,17 @@ def make_styles(accent):
         "follow": "margin:0 0 20px;padding:10px 12px;background:#f7f8fa;border-radius:4px;text-align:center;",
         "follow p": f"margin:0;font-size:14px;line-height:1.7;color:{muted};letter-spacing:0.5px;",
         "follow em": f"color:{accent};font-weight:bold;font-style:normal;",
+        # editorial (纸刊型) components
+        "hl": f"color:{accent};font-weight:bold;",
+        "lead": p + "font-size:17px;color:#3d3d3a;",
+        "subtitle": f"margin:0 0 16px;font-size:16px;line-height:1.7;color:{muted};",
+        "chapter-num": f"margin:36px 0 4px;font-size:13px;line-height:1.6;color:{accent};letter-spacing:1.5px;font-weight:bold;",
+        "metrics": "margin:0 0 24px;padding:4px 0 14px;border-bottom:1px dotted #d8d5c8;",
+        "metric": "display:inline-block;vertical-align:top;min-width:30%;margin:0 0 8px;",
+        "metric-value": f"display:block;font-size:26px;line-height:1.2;font-weight:bold;color:{accent};",
+        "metric-label": f"display:block;font-size:13px;line-height:1.5;color:{muted};",
+        "caption": f"margin:-8px 0 20px;font-size:13px;line-height:1.6;color:{muted};text-align:center;",
+        "footer": f"margin:32px 0 0;font-size:12px;line-height:1.6;color:{muted};",
     }
 
 
@@ -301,6 +312,10 @@ class Converter(HTMLParser):
         if tag == "h1":
             self.skip, self.capture = [tag, 1, "title"], []
             return
+        if tag == "div" and "eyebrow" in cls:
+            # editorial page header label; the WeChat title field already carries the <h1>
+            self.skip, self.capture = [tag, 1, "drop"], []
+            return
         if tag == "div" and "meta" in cls:
             self.skip, self.capture = [tag, 1, "meta"], []
             return
@@ -339,9 +354,30 @@ class Converter(HTMLParser):
             if "golden" in cls:
                 self.ctx.append("golden")
                 return f'<section{self._style("golden")}>', ("</section>", "golden")
+            if "takeaway" in cls or "callout" in cls:
+                self.ctx.append("summary")
+                return f'<section{self._style("summary")}>', ("</section>", "summary")
+            if "takeaway-label" in cls:
+                return f'<p{self._style("summary h3")}>', ("</p>", None)
+            for key in ("chapter-num", "footer"):
+                if key in cls:
+                    return f'<p{self._style(key)}>', ("</p>", None)
+            for key in ("metrics", "metric"):
+                if key in cls:
+                    return f'<section{self._style(key)}>', ("</section>", None)
             return "<section>", ("</section>", None)
+        if tag == "span":
+            for key in ("hl", "metric-value", "metric-label"):
+                if key in cls:
+                    return f'<span{self._style(key)}>', ("</span>", None)
+            return "<span>", ("</span>", None)
         if tag == "p":
             key = "summary p" if in_summary else ("p.ps" if "ps" in cls else "p")
+            if not in_summary:
+                for name, k in (("lead", "lead"), ("subtitle", "subtitle"), ("caption", "caption"), ("code-src", "caption")):
+                    if name in cls:
+                        key = k
+                        break
             return f'<p{self._style(key)}>', ("</p>", None)
         if tag in ("h2", "h3", "h4", "h5", "h6"):
             key = "summary h3" if in_summary else ("h4" if tag in ("h5", "h6") else tag)
@@ -374,9 +410,9 @@ class Converter(HTMLParser):
             return f"<{tag}{self._style(tag)}>", (f"</{tag}>", None)
         if tag in ("sup", "sub"):
             return f"<{tag}{self._style('sup')}>", (f"</{tag}>", None)
-        if tag in ("tr", "thead", "tbody", "span", "section", "article", "main"):
+        if tag in ("tr", "thead", "tbody", "section", "article", "main"):
             return f"<{tag}>", (f"</{tag}>", None)
-        if tag in ("body", "html"):
+        if tag in ("body", "html", "header"):
             return "", ("", None)
         self.warnings.append(f"unhandled tag <{tag}> kept without attributes")
         return f"<{tag}>", (f"</{tag}>", None)

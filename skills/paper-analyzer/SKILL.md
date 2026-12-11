@@ -2,7 +2,7 @@
 name: paper-analyzer
 description: |
   将学术论文转化为深度HTML长文。6轮强制工作流、代码仓库搜索、公式渲染、Mermaid图表。
-  3种写作风格，输出可直接分享的精美HTML页面。
+  4种写作风格（storytelling / academic / concise / editorial 纸刊型），输出可直接分享的精美HTML页面。
 ---
 
 # Paper Analyzer — 学术论文深度解析
@@ -58,11 +58,13 @@ description: |
 
 ### Round 4：询问用户 ⛔
 
-必须问风格选择，用户未回则默认 academic。
+必须问风格选择（storytelling / academic / concise / editorial），用户未回则默认 academic。
+
+选 editorial 时可顺带建议：配图用 paper-comic 的 `editorial` 风格生成，页面和配图是同一套纸张与墨色。
 
 ### Round 5：写作输出HTML ⛔
 
-按选定风格的要求写，输出完整HTML。模板见下文。
+按选定风格的要求写，输出完整HTML。storytelling / academic / concise 用下文「HTML 输出模板」；**editorial 用 `templates/editorial.html`**（独立模板，不要混用两套样式）。
 
 **storytelling 额外一步：拟标题。** 正文写完后（钩子和金句已经有了），按下文「标题规范」拟 3 个句式不同的候选标题，选最好的一个作为 `<h1>` 和 `<title>`，另外两个用 HTML 注释留在 `<h1>` 下方，方便用户替换：
 
@@ -80,7 +82,7 @@ description: |
 
 ---
 
-## 三风格详细要求
+## 四风格详细要求
 
 ---
 
@@ -261,6 +263,68 @@ description: |
 5. 金句收尾
 ```
 
+---
+
+### editorial（纸刊型）— 像一份排版讲究的研究简报
+
+视觉与写作约束参考 [tw93/Kami](https://github.com/tw93/Kami)（MIT）：暖羊皮纸底 `#f5f4ed`、墨蓝单一强调色 `#1B365D`、衬线字体承担层级、暖灰、无阴影无渐变。补充规范见 `styles/editorial.md`，模板见 `templates/editorial.html`。
+
+**硬标准**：
+- 字数 ≥ 3500
+- 关键数字 3–4 个（`.metrics`），全部来自论文原文
+- 每章以 `.lead` 主张段开头（2–3 句，回答「所以呢」）
+- 引用论文原文 ≥ 3 处，并就地标出处（§ / Table / Fig. 编号）
+- 公式 ≥ 2 处（KaTeX），每个公式后一句人话
+- 数据表 ≥ 2 张，每张带一句判断式表注
+- 图 ≥ 1 张（paper-comic `editorial` 配图、论文原图或纸刊主题 Mermaid），图注写判断
+- 局限 ≥ 2 处（至少 1 处作者自述）
+- 以 `.golden` 一句收束判断结尾
+
+**结构要求（按顺序）**：
+
+```
+1. 页头
+   .eyebrow「论文解读 · 领域」→ <h1> 一句判断式标题 → .subtitle 一句话说做法
+   → .meta（原题 · 作者 · 机构 · 会议年份 · 链接 · 代码状态）
+
+2. 关键数字 .metrics（3–4 个，数字 + 名称 · 对照基线）
+
+3. 结论先行 .summary-box（3–5 句：做了什么 → 怎么做 → 结果 → 边界）
+
+4. 01 · 问题（2–4 段）
+   — 现有方法卡在哪里，用数字说明代价
+
+5. 02 · 方法（6–9 段，全文最重点）
+   — 每个创新点一个 <h3>：机制 → 公式 → 设计取舍（换来什么、放弃什么）
+   — 有代码则贴源码 + .code-src 标注 文件路径:行号
+
+6. 03 · 证据（3–5 段）
+   — 主结果表 + 消融/对比表，本文方法行 class="focus"
+   — .takeaway 写「这组数据该怎么读」
+
+7. 04 · 边界（2–3 段或列表）
+   — 作者自述 + 笔者判断
+
+8. 05 · 判断（1–2 段，可选）
+   — 这项工作在领域里的位置，对后续工作的影响
+
+9. .golden 收束句 + .footer
+```
+
+**写法要求**：
+- 数据优先于形容词，判断优先于复述
+- 强调只用 `<span class="hl">`（墨蓝），对象只能是数字或独特说法，每 80–150 字最多 1 处；不用 `<strong>` 堆重点
+- 中文引号用「」；中英文之间加空格；不用破折号「——」
+- 比喻至多 1 个，且必须精确
+- 标题写判断不写名词，但不夸张：不用「深度解读」「一文读懂」「彻底搞懂」等
+
+**样式约束（模板已实现，写作时不要破坏）**：
+- 不新增颜色；不加阴影、渐变、圆角 > 10px、左侧色条
+- 不给每个小节都加编号眉标；`.chapter-num` 只给章节
+- 不改模板 `<style>`；用不到的组件整块删掉
+
+---
+
 **Mermaid 图表示例**（⚠️ 节点文本避免中文特殊字符，用英文或简单ASCII。用 `<br/>` 换行）：
 ```mermaid
 flowchart TB
@@ -280,7 +344,7 @@ flowchart TB
 
 ## HTML 输出模板
 
-生成HTML时使用此模板，确保含 KaTeX 公式渲染 + Mermaid 图表支持：
+storytelling / academic / concise 生成HTML时使用此模板，确保含 KaTeX 公式渲染 + Mermaid 图表支持（editorial 用 `templates/editorial.html`，同样内置 KaTeX + 纸刊主题 Mermaid）：
 
 ```html
 <!DOCTYPE html>
@@ -341,7 +405,7 @@ th{background:#f9fafb;font-weight:600}
 生成后逐条检查，不通过则修改：
 
 ### 通用
-- [ ] 字数达标？（story≥3000 / academic≥4000 / concise≥1200）
+- [ ] 字数达标？（story≥3000 / academic≥4000 / concise≥1200 / editorial≥3500）
 - [ ] 引用论文原文 ≥ 3 处？
 - [ ] 每个核心创新独立深度展开？
 - [ ] 至少 1 个实验结果做深入解读？
@@ -367,6 +431,15 @@ th{background:#f9fafb;font-weight:600}
 - [ ] 实验数据表 ≥ 2 张？
 - [ ] 方法部分 ≥ 8 段？
 
+### editorial 专属
+- [ ] 使用 `templates/editorial.html` 的样式，没有改动 `<style>`、没有新增颜色？
+- [ ] `.metrics` 里每个数字都能在论文中找到原文？
+- [ ] 每章都以 `.lead` 主张段开头？章节标题写的是判断？
+- [ ] 强调只用 `.hl`，且都是数字或独特说法，密度不超过每 80–150 字 1 处？
+- [ ] 每张图、表都有判断式图注 / 表注？重绘图标了「示意重绘」？
+- [ ] `grep -nE '本质是|这意味着|值得注意的是|不仅.*而且|——'` 无结果？
+- [ ] 有 `.golden` 收束句？
+
 ### concise 专属
 - [ ] 有 Mermaid 图表？
 - [ ] 有核心摘要盒？
@@ -381,6 +454,8 @@ th{background:#f9fafb;font-weight:600}
 - `styles/storytelling.md` — 故事型补充规范
 - `styles/academic.md` — 学术型补充规范
 - `styles/concise.md` — 精炼型补充规范
+- `styles/editorial.md` — 纸刊型补充规范（参考 tw93/Kami）
+- `templates/editorial.html` — 纸刊型 HTML 模板
 - `styles/with-formulas.md` — 公式详解
 - `styles/with-code.md` — 代码分析规范
 - `scripts/generate_html.py` — HTML生成辅助脚本

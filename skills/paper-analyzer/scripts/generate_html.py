@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """
 生成 HTML 文件，支持 base64 嵌入图片
+
+Usage: python generate_html.py <md_path> [output.html] [--style editorial]
+
+--style editorial 使用 ../templates/editorial.html 的纸刊型样式（KaTeX + 纸刊主题 Mermaid），
+不传则保持原来的默认样式。
 """
 
 import os
 import sys
 import base64
+import html
 import re
 from pathlib import Path
 from typing import Optional
@@ -85,13 +91,35 @@ def md_to_html(md_content: str) -> str:
     return f'<p>{html}</p>'
 
 
+EDITORIAL_TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "editorial.html"
+
+
+def render_editorial(title: str, content: str) -> str:
+    """Wrap content in the editorial template's <head>, replacing its sample body."""
+    page = EDITORIAL_TEMPLATE.read_text(encoding="utf-8")
+    page = re.sub(r"<title>.*?</title>", lambda _: f"<title>{html.escape(title)}</title>", page, count=1, flags=re.S)
+    return re.sub(r"<body>.*</body>", lambda _: f"<body>\n{content}\n</body>", page, count=1, flags=re.S)
+
+
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python generate_html.py <md_path> [output.html]")
+    args = sys.argv[1:]
+    style = "default"
+    if "--style" in args:
+        i = args.index("--style")
+        if i + 1 >= len(args):
+            print("Error: --style needs a value (editorial)")
+            sys.exit(1)
+        style = args[i + 1]
+        del args[i:i + 2]
+    if style not in ("default", "editorial"):
+        print(f"Error: unknown style: {style} (supported: editorial)")
+        sys.exit(1)
+    if not args:
+        print("Usage: python generate_html.py <md_path> [output.html] [--style editorial]")
         sys.exit(1)
 
-    md_path = Path(sys.argv[1])
-    output_path = Path(sys.argv[2] if len(sys.argv) > 2 else "article.html")
+    md_path = Path(args[0])
+    output_path = Path(args[1] if len(args) > 1 else "article.html")
 
     if not md_path.exists():
         print(f"Error: File not found: {md_path}")
@@ -112,10 +140,13 @@ def main():
     title = title_match.group(1) if title_match else "Article"
 
     # 生成完整 HTML
-    html = HTML_TEMPLATE.format(title=title, content=html_content)
+    if style == "editorial":
+        page = render_editorial(title, html_content)
+    else:
+        page = HTML_TEMPLATE.format(title=title, content=html_content)
 
     with open(output_path, 'w', encoding='utf-8') as f:
-        f.write(html)
+        f.write(page)
 
     print(f"Generated: {output_path}")
     print(f"Size: {output_path.stat().st_size / 1024:.1f} KB")

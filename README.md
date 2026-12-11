@@ -26,7 +26,7 @@
   <a href="#三个技能">三个技能</a> ·
   <a href="#paper-deck--不像模板的视觉幻灯片">paper-deck</a> ·
   <a href="#paper-comic--怎么用的">paper-comic</a> ·
-  <a href="#paper-analyzer--一篇论文三种写法">paper-analyzer</a> ·
+  <a href="#paper-analyzer--一篇论文四种写法">paper-analyzer</a> ·
   <a href="#wechat-article--转成公众号图文">wechat-article</a> ·
   <a href="#许可证">许可证</a>
 </p>
@@ -72,6 +72,7 @@ npx skills add EarthWind/paper-craft-skills
 |------|------|
 | **paper-figure** | 论文级别专业图表 |
 | **sketchnote** | 明亮温暖的手抄报式研究笔记 |
+| **editorial** | 暖纸墨蓝的纸刊插图，与 editorial 长文配套 |
 
 </td>
 <td width="50%" align="center" valign="top">
@@ -164,7 +165,7 @@ npx skills add EarthWind/paper-craft-skills
   6. 关键结果
 
   也可以只生成 1 张总览图，或扩展到 8 张把机制讲更细。
-  语言？[中文 / English]  风格？[sketchnote / paper-figure]  范围和张数？
+  语言？[中文 / English]  风格？[sketchnote / paper-figure / editorial]  范围和张数？
 ```
 
 ### 实际效果
@@ -183,11 +184,11 @@ npx skills add EarthWind/paper-craft-skills
 
 ---
 
-## paper-analyzer — 一篇论文，三种写法
+## paper-analyzer — 一篇论文，四种写法
 
 **不是翻译论文，是重新讲给你听。** 读完论文全文、搜索 GitHub 开源代码、对照论文讲解，按你选的风格写成高质量文章。
 
-### 三种写作风格
+### 四种写作风格
 
 <p align="center">
   <img src="images/styles_comparison.png" width="700"/>
@@ -198,6 +199,14 @@ npx skills add EarthWind/paper-craft-skills
 | **storytelling** | 公众号爆文 — 钩子开头、类比贯穿、金句收尾 | 公众号、推特、技术博客 |
 | **academic** | 学术综述 — KaTeX 公式、对比表格、深度分析 | 组会分享、文献综述 |
 | **concise** | 速查表 — Mermaid 流程图 + 关键数据表 | 快速了解、预读梳理 |
+| **editorial** | 研究简报 — 暖纸墨蓝的纸刊排版、结论先行、关键数字、判断式图注 | 组会讲义、白皮书、打印 / PDF、正式对外分享 |
+
+**editorial（纸刊型）** 的排版参考 [tw93/Kami](https://github.com/tw93/Kami)（MIT）：暖羊皮纸底、墨蓝单一强调色、衬线字体、无阴影无渐变。配图可用 paper-comic 的 `editorial` 风格生成，和页面同一套纸张与墨色。
+
+<p align="center">
+  <img src="images/styles_editorial.png" width="860" alt="editorial 风格示例：Attention Is All You Need 解读"/>
+  <br/><sub>editorial 示例：<i>Attention Is All You Need</i> 解读（页头与关键数字 · 方法与配图 · 实验证据）。完整页面见 <a href="examples/editorial/attention-is-all-you-need.html">examples/editorial/attention-is-all-you-need.html</a></sub>
+</p>
 
 ### 功能展示
 

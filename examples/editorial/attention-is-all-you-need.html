@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拿掉循环之后，翻译模型反而更快也更准</title>
+<style>
+:root{
+  --parchment:#f5f4ed;--ivory:#faf9f5;--code-bg:#f0eee6;
+  --border:#e8e6dc;--border-soft:#e5e3d8;--line:#d8d5c8;
+  --brand:#1B365D;--brand-tint:#EEF2F7;--tag-bg:#E4ECF5;
+  --near-black:#141413;--dark-warm:#3d3d3a;--olive:#504e49;--stone:#6b6a64;
+  --serif:"Source Han Serif SC","Source Han Serif CN","Noto Serif CJK SC","Noto Serif SC","Songti SC","STSong","SimSun",Charter,Georgia,serif;
+  --mono:"JetBrains Mono","SF Mono","Fira Code",Consolas,Monaco,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--parchment)}
+body{font-family:var(--serif);color:var(--near-black);font-size:17px;line-height:1.65;letter-spacing:.3px;
+  max-width:720px;margin:0 auto;padding:72px 24px 96px;font-weight:400;-webkit-font-smoothing:antialiased}
+strong,b{font-weight:500}
+em,i{font-style:normal}
+a{color:var(--brand);text-decoration:none;border-bottom:1px solid var(--line)}
+
+/* 页头：眉标 → 标题 → 副标题 → 元信息，一条结构细线收尾 */
+.eyebrow{font-size:12px;color:var(--brand);letter-spacing:2px;text-transform:uppercase;font-weight:500;margin-bottom:16px}
+h1{font-size:34px;font-weight:500;line-height:1.2;letter-spacing:.5px;margin-bottom:14px}
+.subtitle{font-size:19px;color:var(--olive);line-height:1.5;margin-bottom:22px}
+.meta{font-size:13px;color:var(--stone);line-height:1.75;padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:28px;font-variant-numeric:tabular-nums}
+.meta a{color:var(--dark-warm)}
+
+/* 关键数字：基线对齐，不加卡片 */
+.metrics{display:flex;flex-wrap:wrap;gap:12px 32px;padding:4px 0 18px;margin-bottom:28px;border-bottom:1px dotted var(--line)}
+.metric{display:flex;flex-direction:column;gap:2px;min-width:120px}
+.metric-value{font-size:30px;font-weight:500;color:var(--brand);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:0}
+.metric-suffix{font-size:.58em;font-weight:400;margin-left:2px}
+.metric-label{font-size:13px;color:var(--olive);line-height:1.4}
+
+/* 结论先行：象牙色浮起面，无边框无阴影 */
+.summary-box,.takeaway,.callout{background:var(--ivory);border-radius:6px;padding:18px 22px;margin:24px 0}
+.summary-box h3,.takeaway-label{font-size:12px;color:var(--brand);letter-spacing:1.5px;text-transform:uppercase;font-weight:500;margin:0 0 8px}
+.summary-box p,.takeaway p,.callout p{margin:0 0 8px}
+.summary-box p:last-child,.takeaway p:last-child,.callout p:last-child{margin-bottom:0}
+
+/* 章节：编号眉标只用于真实序列，标题不加下划线、色条 */
+.chapter{margin-top:64px}
+.chapter-num{font-size:12px;color:var(--brand);letter-spacing:1.5px;font-weight:500;margin-bottom:8px;font-variant-numeric:tabular-nums}
+h2{font-size:24px;font-weight:500;line-height:1.3;margin:0 0 14px}
+h3{font-size:19px;font-weight:500;line-height:1.35;color:var(--dark-warm);margin:36px 0 10px}
+p{margin:0 0 16px}
+.lead{font-size:18.5px;color:var(--dark-warm);line-height:1.65;margin-bottom:20px}
+.hl{color:var(--brand);font-weight:500}
+.tag{display:inline-block;background:var(--tag-bg);color:var(--brand);font-size:12px;font-weight:500;padding:1px 7px;border-radius:3px;letter-spacing:.5px;vertical-align:2px}
+
+ul,ol{margin:4px 0 16px;padding-left:24px}
+li{margin:0 0 6px}
+ul li::marker{color:var(--brand)}
+ol li::marker{color:var(--brand);font-weight:500}
+
+/* 引文：缩进 + 橄榄灰，不用侧边色条 */
+blockquote{margin:22px 24px;color:var(--olive);line-height:1.65}
+blockquote .cite{display:block;font-size:13px;color:var(--stone);margin-top:6px}
+
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);color:var(--dark-warm);padding:1px 5px;border-radius:3px}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.55;background:var(--ivory);border-radius:6px;padding:16px 20px;margin:20px 0;overflow-x:auto;letter-spacing:0;color:var(--near-black)}
+pre code{background:transparent;padding:0;font-size:inherit;color:inherit}
+.code-src{font-size:13px;color:var(--stone);margin:-12px 0 20px}
+
+/* 表格：留白优先，只有水平细线，表头不着色 */
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5;margin:22px 0;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--dark-warm);padding:8px 10px;border-bottom:1.5px solid var(--line);background:transparent}
+td{padding:8px 10px;border-bottom:1px solid var(--border-soft);vertical-align:top}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+td.num,th.num{text-align:right}
+tr.focus td{color:var(--brand);font-weight:500}
+
+figure{margin:28px 0}
+figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px}
+figcaption,.caption{font-size:13.5px;color:var(--stone);line-height:1.55;margin-top:10px;text-align:center}
+
+.formula{background:var(--ivory);border-radius:6px;padding:6px 16px;margin:20px 0;overflow-x:auto}
+.katex{font-size:1.08em}
+
+pre.mermaid{background:var(--ivory);text-align:center;font-family:var(--serif);padding:20px}
+
+/* 收束句：一句话，左对齐衬线大字，上方结构细线 */
+.golden{font-size:22px;font-weight:500;color:var(--brand);line-height:1.5;padding:22px 0 0;margin:48px 0 8px;border-top:1px solid var(--border)}
+
+.footer{margin-top:56px;padding-top:12px;border-top:1px dotted var(--line);font-size:13px;color:var(--stone);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+
+@media(max-width:600px){
+  body{font-size:16px;padding:40px 18px 64px}
+  h1{font-size:27px}.subtitle{font-size:17px}h2{font-size:21px}.lead{font-size:17px}
+  .metric-value{font-size:26px}blockquote{margin:20px 12px}
+}
+@media print{
+  @page{size:A4;margin:20mm 22mm 22mm 22mm;background:#f5f4ed}
+  body{max-width:none;padding:0;font-size:10.5pt}
+  .chapter,figure,table,pre,.summary-box,.takeaway,.metrics{break-inside:avoid}
+  h2,h3{break-after:avoid}
+}
+</style>
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" integrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<!-- Mermaid：纸刊配色（暖灰节点、墨蓝只给焦点节点） -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" integrity="sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr" crossorigin="anonymous"></script>
+<script>mermaid.initialize({startOnLoad:true,securityLevel:'loose',theme:'base',themeVariables:{
+  background:'#faf9f5',primaryColor:'#faf9f5',primaryTextColor:'#141413',primaryBorderColor:'#504e49',
+  lineColor:'#504e49',secondaryColor:'#EAE9E2',tertiaryColor:'#f5f4ed',clusterBkg:'#f5f4ed',clusterBorder:'#d8d5c8',
+  edgeLabelBackground:'#faf9f5',fontFamily:'"Source Han Serif SC","Noto Serif CJK SC","Songti SC",Georgia,serif',fontSize:'15px'}});</script>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">论文解读 · 机器学习</div>
+  <h1>拿掉循环之后，翻译模型反而更快也更准</h1>
+  <!-- 备选标题：
+    1. 让每个词一步看到全句：Transformer 换掉了序列建模的底层假设
+    2. 只用注意力、训练 3.5 天：Transformer 如何改写机器翻译
+  -->
+  <p class="subtitle">Transformer 只用注意力建模序列，让任意两个词之间只隔一步计算，也让训练第一次能在序列长度上完全并行</p>
+  <div class="meta">
+    原题：Attention Is All You Need<br>
+    Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin · Google Brain / Google Research / 多伦多大学 · NeurIPS 2017<br>
+    链接：<a href="https://arxiv.org/abs/1706.03762">arXiv 1706.03762</a> · 代码：<a href="https://github.com/tensorflow/tensor2tensor">tensorflow/tensor2tensor</a>（已发布，现已停止维护）
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="metric"><span class="metric-value">28.4</span><span class="metric-label">WMT14 英德 BLEU · 比含集成的此前最佳高 2 分以上</span></div>
+  <div class="metric"><span class="metric-value">41.8</span><span class="metric-label">WMT14 英法 BLEU · 单模型新纪录</span></div>
+  <div class="metric"><span class="metric-value">3.5<span class="metric-suffix">天</span></span><span class="metric-label">8 张 P100 训练 big 模型</span></div>
+  <div class="metric"><span class="metric-value">3.3e18</span><span class="metric-label">base 训练 FLOPs · ConvS2S 为 9.6e18</span></div>
+</div>
+
+<div class="summary-box">
+  <h3>结论先行</h3>
+  <p>Transformer 去掉了循环和卷积，编码器和解码器都只由多头注意力与逐位置前馈层堆叠而成。</p>
+  <p>这个选择让训练可以在序列维度上完全并行，任意两个位置之间的信号路径缩短到常数。在 WMT 2014 英德翻译上，big 模型以 <span class="hl">28.4 BLEU</span> 超过此前所有单模型和集成模型；base 模型的训练开销只有 ConvS2S 单模型的约三分之一（推算：3.3e18 对 9.6e18 FLOPs）。</p>
+  <p>代价是注意力的计算量随序列长度平方增长。论文的实验都是句子级任务，这个代价在当时没有暴露出来。</p>
+</div>
+
+<section class="chapter">
+  <div class="chapter-num">01 · 问题</div>
+  <h2>循环网络的瓶颈不在精度，在顺序</h2>
+  <p class="lead">2017 年的主流翻译模型并不差，问题是它们没法并行。RNN 处理第 n 个词之前，必须先算完前 n−1 个，序列越长，GPU 的大部分算力就越闲着。</p>
+  <p>当时 WMT 英德任务上最好的结果来自 GNMT 和 ConvS2S。前者是深层 LSTM，后者用卷积替换了循环，部分缓解了并行问题，但卷积要叠很多层才能让相距很远的两个词「见面」：卷积核宽为 k 时，连接任意两个位置需要 $O(\log_k n)$ 层。</p>
+  <p>作者在 §4 给出了比较序列层的三个标准，原话很朴素：第一是「the total computational complexity per layer」，第二是可以并行的计算量，用最少顺序操作数衡量，第三是「the path length between long-range dependencies in the network」。路径越短，模型越容易学到远距离的依赖。</p>
+  <p>按这三条把三类层放在一起，差别一目了然。</p>
+  <table>
+    <thead><tr><th>层类型</th><th>每层复杂度</th><th>顺序操作</th><th>最长路径</th></tr></thead>
+    <tbody>
+      <tr><td>循环</td><td>$O(n\cdot d^2)$</td><td>$O(n)$</td><td>$O(n)$</td></tr>
+      <tr><td>卷积</td><td>$O(k\cdot n\cdot d^2)$</td><td>$O(1)$</td><td>$O(\log_k n)$</td></tr>
+      <tr><td>受限自注意力（邻域 r）</td><td>$O(r\cdot n\cdot d)$</td><td>$O(1)$</td><td>$O(n/r)$</td></tr>
+      <tr class="focus"><td>自注意力</td><td>$O(n^2\cdot d)$</td><td>$O(1)$</td><td>$O(1)$</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">表 1　自注意力用平方级的计算量换来了常数级的路径长度。句长 n 小于表示维度 d 时，它每层的计算甚至比循环层更少。数据来自原文 Table 1。</p>
+  <p>表里最关键的一行是复杂度。自注意力是 $O(n^2 d)$，循环层是 $O(n d^2)$，只要 $n &lt; d$，自注意力就更便宜。机器翻译的句子通常几十个词，base 模型的 $d$ 是 512，这个条件在论文的场景里稳稳成立。</p>
+  <figure>
+    <img src="images/02-path-length.png" alt="RNN 与自注意力的信息路径对比">
+    <figcaption>图 1　RNN 里 x1 要经过 7 次顺序计算才能影响 x8；自注意力里任意两个位置只隔一步，8 个位置还能同时计算。路径长度和并行度在这里是同一件事的两面。（示意重绘）</figcaption>
+  </figure>
+</section>
+
+<section class="chapter">
+  <div class="chapter-num">02 · 方法</div>
+  <h2>每个词直接向全句「提问」</h2>
+  <p class="lead">Transformer 只有两种子层：多头注意力负责位置之间交换信息，前馈网络负责每个位置自己的变换。其余设计都在补这个极简结构留下的缺口，比如顺序信息和训练稳定性。</p>
+
+  <h3>缩放点积注意力</h3>
+  <p>每个位置算出查询 $Q$、键 $K$、值 $V$ 三组向量。查询和所有键做点积，得到「我该关注谁」的打分，softmax 归一化后对值加权求和（§3.2.1，式 1）：</p>
+  <div class="formula">$$\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$</div>
+  <p>用一句话说：每个词用自己的查询去比对全句的键，按相似度把全句的值混合成自己的新表示。整个过程是两次矩阵乘法，没有任何沿序列方向的循环。</p>
+  <p>分母上的 $\sqrt{d_k}$ 是这个式子里最容易被忽略的设计。点积和加性注意力在理论复杂度上相近，作者选点积是因为它能用高度优化的矩阵乘法实现。但点积有个副作用：</p>
+  <blockquote>We suspect that for large values of d<sub>k</sub>, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients.<span class="cite">原文 §3.2.1</span></blockquote>
+  <p>脚注给了原因：如果 $q$ 和 $k$ 的各分量是均值 0、方差 1 的独立变量，点积的方差就是 $d_k$。除以 $\sqrt{d_k}$ 把方差拉回 1，softmax 才不会一开始就饱和。</p>
+  <p>tensor2tensor 的实现不是把点积结果除以 $\sqrt{d_k}$，而是在点积之前先把 $Q$ 乘上 $d_k^{-1/2}$，数学上等价：</p>
+  <pre><code>key_depth_per_head = total_key_depth // num_heads
+if not vars_3d:
+  q *= key_depth_per_head**-0.5</code></pre>
+  <p class="code-src"><a href="https://github.com/tensorflow/tensor2tensor/blob/bafdc1b67730430d38d6ab802cbd51f9d053ba2e/tensor2tensor/layers/common_attention.py#L4700-L4702">tensor2tensor/layers/common_attention.py:4700-4702</a>（multihead_attention）</p>
+  <p>真正的注意力计算在 <code>dot_product_attention</code> 里，和式 1 一一对应：点积、加掩码偏置、softmax、对值加权。</p>
+  <pre><code>logits = tf.matmul(q, k, transpose_b=True)  # [..., length_q, length_kv]
+if bias is not None:
+  bias = common_layers.cast_like(bias, logits)
+  logits += bias
+# If logits are fp16, upcast before softmax
+logits = maybe_upcast(logits, activation_dtype, weight_dtype)
+weights = tf.nn.softmax(logits, name="attention_weights")
+# ……（硬注意力与可视化分支，从略）
+# Drop out attention links for each head.
+weights = common_layers.dropout_with_broadcast_dims(
+    weights, 1.0 - dropout_rate, broadcast_dims=dropout_broadcast_dims)
+# ……
+return tf.matmul(weights, v)</code></pre>
+  <p class="code-src"><a href="https://github.com/tensorflow/tensor2tensor/blob/bafdc1b67730430d38d6ab802cbd51f9d053ba2e/tensor2tensor/layers/common_attention.py#L1648-L1667">tensor2tensor/layers/common_attention.py:1648-1667</a>（dot_product_attention，节选）</p>
+  <p>这里有一处论文没写进式 1 的细节：<code>bias</code>。解码器的掩码不是靠截断矩阵实现的，而是给「未来位置」的 logits 加一个极大的负数，softmax 之后这些位置的权重就是 0。论文 §3.2.3 的描述是把非法连接对应的 softmax 输入设为 $-\infty$，代码与此一致。</p>
+
+  <h3>多头注意力</h3>
+  <p>单个注意力只能给出一种加权方式。一个词可能同时需要关注它的主语和它修饰的对象，一组权重很难兼顾。多头注意力把表示投影到 $h$ 个子空间，各做一次注意力再拼接（§3.2.2）：</p>
+  <div class="formula">$$\mathrm{MultiHead}(Q,K,V)=\mathrm{Concat}(\mathrm{head}_1,\dots,\mathrm{head}_h)\,W^{O}$$$$\mathrm{head}_i=\mathrm{Attention}(QW^{Q}_i,\,KW^{K}_i,\,VW^{V}_i)$$</div>
+  <p>其中 $W^{Q}_i, W^{K}_i \in \mathbb{R}^{d_{model}\times d_k}$，$W^{V}_i \in \mathbb{R}^{d_{model}\times d_v}$，$W^{O} \in \mathbb{R}^{h d_v\times d_{model}}$。base 模型取 $h=8$，$d_k=d_v=d_{model}/h=64$。</p>
+  <p>关键在维度的分配：<span class="hl">8 个 64 维的头</span>，总计算量和一个 512 维的单头相当。多头不是用更多算力换效果，而是把同样的算力拆成几种不同的「看法」。作者的说法是，多头让模型能够「jointly attend to information from different representation subspaces」。</p>
+
+  <h3>注意力在模型里的三种用法</h3>
+  <p>§3.2.3 列出了同一个机制的三处用法，区别只在 $Q$、$K$、$V$ 从哪里来：</p>
+  <ul>
+    <li><strong>编码器自注意力</strong>：$Q$、$K$、$V$ 都来自编码器上一层，每个源语言词可以看到整句源语言。</li>
+    <li><strong>解码器掩码自注意力</strong>：$Q$、$K$、$V$ 来自解码器上一层，但每个位置只能看到自己和之前的位置，保证生成时不偷看答案。</li>
+    <li><strong>编码器-解码器注意力</strong>：$Q$ 来自解码器，$K$、$V$ 来自编码器的最终输出，这是目标语言词「查阅」源语言句子的地方。</li>
+  </ul>
+  <figure>
+    <img src="images/01-architecture.png" alt="Transformer 编码器-解码器结构">
+    <figcaption>图 2　编码器每层只有两个子层，解码器多一个编码器-解码器注意力。位置之间的信息交换全部发生在墨蓝色的注意力子层里，前馈层逐位置独立计算。（示意重绘，对应原文 Figure 1）</figcaption>
+  </figure>
+  <p>编码器和解码器各堆 $N=6$ 层。每个子层外都包一层残差连接和层归一化，论文写作 $\mathrm{LayerNorm}(x+\mathrm{Sublayer}(x))$。</p>
+
+  <h3>位置编码：把顺序加回来</h3>
+  <p>拿掉循环和卷积之后，注意力对输入顺序完全不敏感：把句子里的词打乱，每个词得到的加权和不变。模型必须从别处知道「谁在前谁在后」。论文的办法是在词向量上直接加一个与位置有关的正弦信号（§3.5）：</p>
+  <div class="formula">$$PE_{(pos,2i)}=\sin\!\left(pos/10000^{2i/d_{model}}\right)$$$$PE_{(pos,2i+1)}=\cos\!\left(pos/10000^{2i/d_{model}}\right)$$</div>
+  <p>每一维是一个频率不同的正弦波，波长从 $2\pi$ 到 $10000\cdot 2\pi$ 成几何级数。选它的理由是相对位置：对固定偏移 $k$，$PE_{pos+k}$ 可以写成 $PE_{pos}$ 的线性函数。作者原话是「We chose this function because we hypothesized it would allow the model to easily learn to attend by relative positions」。</p>
+  <p>作者也试了可学习的位置向量，结论是「the two versions produced nearly identical results」（Table 3 第 E 行：BLEU 25.7 对 25.8）。最终选正弦，是因为它可能外推到比训练时更长的序列。</p>
+  <p>代码在这里和论文有一处出入，而且注释里自己写明了：</p>
+  <pre><code>scaled_time = tf.expand_dims(position, 1) * tf.expand_dims(inv_timescales, 0)
+# Please note that this slightly differs from the published paper.
+# See a discussion here: https://github.com/tensorflow/tensor2tensor/pull/177
+signal = tf.concat([tf.sin(scaled_time), tf.cos(scaled_time)], axis=1)</code></pre>
+  <p class="code-src"><a href="https://github.com/tensorflow/tensor2tensor/blob/bafdc1b67730430d38d6ab802cbd51f9d053ba2e/tensor2tensor/layers/common_attention.py#L450-L453">tensor2tensor/layers/common_attention.py:450-453</a>（get_timing_signal_1d）</p>
+  <p>论文是奇偶维交错放 sin 和 cos，代码是前一半全放 sin、后一半全放 cos。对模型来说这只是维度的一个固定置换，后面紧跟的线性投影可以吸收掉，所以不影响效果，但逐元素对照论文复现时会对不上。</p>
+
+  <h3>前馈层与训练配方</h3>
+  <p>每层的第二个子层是逐位置的两层全连接网络（§3.3，式 2），内层维度 $d_{ff}=2048$，是 $d_{model}$ 的 4 倍：</p>
+  <div class="formula">$$\mathrm{FFN}(x)=\max(0,\,xW_1+b_1)\,W_2+b_2$$</div>
+  <p>它对每个位置独立施加同一个变换，可以理解成核宽为 1 的两层卷积。注意力负责「从哪里取信息」，前馈层负责「取到之后怎么加工」。</p>
+  <p>训练上有两处后来被广泛沿用的配方。第一是学习率先线性升温、再按步数的平方根倒数衰减（§5.3，式 3），升温步数 4000：</p>
+  <div class="formula">$$lrate = d_{model}^{-0.5}\cdot\min\!\left(step\_num^{-0.5},\; step\_num\cdot warmup\_steps^{-1.5}\right)$$</div>
+  <p>第二是标签平滑 $\epsilon_{ls}=0.1$。作者坦白承认它有代价：「This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.」（§5.4）。Table 3 第 D 行可以印证：去掉标签平滑后困惑度从 4.92 降到 4.67，BLEU 却从 25.8 掉到 25.3。</p>
+</section>
+
+<section class="chapter">
+  <div class="chapter-num">03 · 证据</div>
+  <h2>更少的训练成本，更高的分数</h2>
+  <p class="lead">base 模型已经超过此前所有单模型，big 模型超过了所有集成模型，而两者的训练开销都只是对手的一部分。效果和效率同时占优，这是它被迅速采纳的直接原因。</p>
+  <table>
+    <thead><tr><th>模型</th><th class="num">英德 BLEU</th><th class="num">英法 BLEU</th><th class="num">训练 FLOPs（英德）</th></tr></thead>
+    <tbody>
+      <tr><td>ByteNet</td><td class="num">23.75</td><td class="num">不适用</td><td class="num">不适用</td></tr>
+      <tr><td>GNMT + RL</td><td class="num">24.6</td><td class="num">39.92</td><td class="num">2.3e19</td></tr>
+      <tr><td>ConvS2S</td><td class="num">25.16</td><td class="num">40.46</td><td class="num">9.6e18</td></tr>
+      <tr><td>MoE</td><td class="num">26.03</td><td class="num">40.56</td><td class="num">2.0e19</td></tr>
+      <tr><td>GNMT + RL（集成）</td><td class="num">26.30</td><td class="num">41.16</td><td class="num">1.8e20</td></tr>
+      <tr><td>ConvS2S（集成）</td><td class="num">26.36</td><td class="num">41.29</td><td class="num">7.7e19</td></tr>
+      <tr><td>Transformer (base)</td><td class="num">27.3</td><td class="num">38.1</td><td class="num">3.3e18</td></tr>
+      <tr class="focus"><td>Transformer (big)</td><td class="num">28.4</td><td class="num">41.8</td><td class="num">2.3e19</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">表 2　英德任务上，base 模型用 ConvS2S 约三分之一的算力领先它 2 分以上，说明收益首先来自结构，而不是规模。数据来自原文 Table 2，newstest2014。</p>
+  <p>表 2 有两处值得细看。第一，base 模型的 3.3e18 FLOPs 是全表最低，却拿到了 27.3，比最强的集成模型还高近 1 分。按论文 §5.2，base 模型在 8 张 P100 上训练 10 万步，用时 <span class="hl">12 小时</span>。</p>
+  <p>第二，英法任务上 base 模型只有 38.1，低于多个基线，要到 big 模型才拿到 41.8。英法训练集有 3600 万句，是英德（约 450 万句对）的 8 倍。笔者推测，更大的数据需要更大的模型容量，这一点在英德任务上被掩盖了；论文没有单独讨论这个现象。</p>
+  <div class="takeaway">
+    <div class="takeaway-label">读法</div>
+    <p>比较这张表时，看的应该是 BLEU 与 FLOPs 的比值，而不是 BLEU 本身。big 模型的训练成本和 GNMT + RL 单模型相当（都是 2.3e19），分数高出 3.8；和 ConvS2S 集成相比，成本少约 70%（推算：2.3e19 对 7.7e19），分数仍高 2 分。</p>
+  </div>
+  <p>消融实验（§6.2，Table 3）在 newstest2013 开发集上进行，没有做检查点平均，能看清每个设计的贡献。下表摘取最有信息量的几行：</p>
+  <table>
+    <thead><tr><th>变体</th><th>改动</th><th class="num">PPL</th><th class="num">BLEU</th></tr></thead>
+    <tbody>
+      <tr class="focus"><td>base</td><td>$h=8,\ d_k=64$</td><td class="num">4.92</td><td class="num">25.8</td></tr>
+      <tr><td>(A)</td><td>单头，$d_k=512$</td><td class="num">5.29</td><td class="num">24.9</td></tr>
+      <tr><td>(A)</td><td>32 头，$d_k=16$</td><td class="num">5.01</td><td class="num">25.4</td></tr>
+      <tr><td>(B)</td><td>$d_k=16$</td><td class="num">5.16</td><td class="num">25.1</td></tr>
+      <tr><td>(C)</td><td>$N=2$</td><td class="num">6.11</td><td class="num">23.7</td></tr>
+      <tr><td>(C)</td><td>$d_{ff}=4096$</td><td class="num">4.75</td><td class="num">26.2</td></tr>
+      <tr><td>(D)</td><td>$P_{drop}=0$</td><td class="num">5.77</td><td class="num">24.6</td></tr>
+      <tr><td>(E)</td><td>可学习位置向量</td><td class="num">4.92</td><td class="num">25.7</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">表 3　头数存在最优区间，太少太多都掉分；去掉 dropout 的损失（−1.2）比单头还大。数据摘自原文 Table 3，开发集 newstest2013。</p>
+  <p>作者对 (A) 行的总结是「While single-head attention is 0.9 BLEU worse than the best setting, quality also drops off with too many heads.」。多头的价值在于分工，不在于数量：头数加到 32，每头只剩 16 维，单个头的表达力不够了。</p>
+  <p>(B) 行更耐人寻味：只缩小 $d_k$ 就会掉分。作者据此推测「determining compatibility is not easy」，也就是说点积未必是最好的相似度函数。这个问题在论文里没有继续追。</p>
+  <p>最后，为了证明结构不只适用于翻译，作者把一个 4 层 Transformer 直接用在英语成分句法分析上（§6.3）。只用 WSJ 的 4 万句训练时 F1 为 91.3，半监督设置下为 92.7。作者的结论是，在没有任务专门调参的情况下，它「yielding better results than all previously reported models with the exception of the Recurrent Neural Network Grammar」。不过同一张表里多任务（93.0）和生成式（93.3）的结果更高，这句话需要结合表格的分组来读。</p>
+</section>
+
+<section class="chapter">
+  <div class="chapter-num">04 · 边界</div>
+  <h2>平方复杂度是留给后来者的题</h2>
+  <p class="lead">论文的实验全部是句子级任务，序列长度远小于表示维度，自注意力最大的弱点没有机会暴露。作者自己也看到了这一点。</p>
+  <ul>
+    <li><strong>作者自述：长序列。</strong>§4 提出可以把自注意力限制在大小为 r 的邻域内，代价是最长路径变成 $O(n/r)$，并说「We plan to investigate this approach further in future work」。§7 的展望也把局部、受限注意力列为下一步，目标是图像、音频、视频这类大规模输入。</li>
+    <li><strong>作者自述：生成仍是顺序的。</strong>训练可以并行，但解码仍要逐词生成。§7 把「让生成不那么顺序」列为研究目标。</li>
+    <li><strong>笔者判断：结论的适用范围比标题窄。</strong>「Attention Is All You Need」的证据只来自两个语言对的翻译和一个句法分析任务。位置编码能否外推到更长序列，论文只是「可能」，没有实验验证。</li>
+    <li><strong>笔者判断：官方代码已经偏离论文。</strong>论文是后归一化，即 $\mathrm{LayerNorm}(x+\mathrm{Sublayer}(x))$；tensor2tensor 的默认配置 <code>transformer_base</code> 继承自 <code>transformer_base_v2</code>，后者把归一化挪到了子层之前（<code>layer_preprocess_sequence = "n"</code>，见 <a href="https://github.com/tensorflow/tensor2tensor/blob/bafdc1b67730430d38d6ab802cbd51f9d053ba2e/tensor2tensor/models/transformer.py#L1843-L1847">transformer.py:1843-1847</a>）。照着默认配置复现，得到的是前归一化版本，不是论文里的模型。仓库目前已停止维护，官方建议迁移到 Trax。</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <div class="chapter-num">05 · 判断</div>
+  <h2>它赢在把算力和结构对齐了</h2>
+  <p class="lead">Transformer 的注意力机制并非首创，此前注意力已经是 RNN 翻译模型的标准配件。这篇论文的贡献是把注意力从配件变成唯一的骨架，让模型结构和 GPU 擅长的大矩阵乘法完全对齐。</p>
+  <p>回头看，这个对齐比 BLEU 上的 2 分更重要。顺序计算的模型，算力翻倍不能让训练时间减半；Transformer 可以。之后几年模型规模的快速增长，正是建立在这个可扩展性之上。</p>
+  <p>论文也留下了几个此后被反复改进的点：平方复杂度催生了各种稀疏和线性注意力；正弦位置编码逐渐被相对位置、旋转位置编码替代；后归一化在深层模型里训练不稳，前归一化成了主流，tensor2tensor 自己的默认配置就是证据。这些改进都没有动摇它的核心判断：序列建模不需要顺序计算。</p>
+</section>
+
+<div class="golden">顺序曾经被当作语言模型的前提，这篇论文证明它只是计算的习惯。</div>
+
+<div class="footer"><span>Attention Is All You Need · 解读</span><span>2026.12</span></div>
+
+</body>
+
+</html>
